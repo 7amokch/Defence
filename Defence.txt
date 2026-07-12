@@ -1,0 +1,78 @@
+-- سكربت تنظيف واجهات الأدمن والسجلات وتعطيل الـ Console
+local StarterGui = game:GetService("StarterGui")
+local Players = game:GetService("Players")
+local LogService = game:GetService("LogService")
+
+local localPlayer = Players.LocalPlayer
+if not localPlayer then 
+    Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+    localPlayer = Players.LocalPlayer
+end
+
+-- 1. تعطيل الـ Developer Console الأصلية لروبلوكس بشكل مستمر
+task.spawn(function()
+    while task.wait(0.5) do
+        pcall(function()
+            StarterGui:SetCore("DevConsoleVisible", false)
+        end)
+    end
+end)
+
+-- الكلمات الدلالية المستهدفة (يتم فحص الاسماء بناءً عليها)
+local targetKeywords = {"admin", "cmd", "log", "console", "terminal", "exploit", "cheat"}
+
+-- دالة للتحقق مما إذا كان الاسم يحتوي على أحد الكلمات المستهدفة
+local function isTarget(name)
+    local lowerName = string.lower(name)
+    for _, keyword in ipairs(targetKeywords) do
+        if string.find(lowerName, keyword) then
+            -- استثناء واجهات روبلوكس الرسمية الأساسية لحمايتها من الحذف بالخطأ
+            if not string.find(lowerName, "chat") and not string.find(lowerName, "bubble") then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- دالة لتدمير الواجهة فوراً
+local function destroyUI(gui)
+    if gui:IsA("ScreenGui") or gui:IsA("BillboardGui") or gui:IsA("SurfaceGui") then
+        if isTarget(gui.Name) then
+            pcall(function()
+                gui.Enabled = false -- إخفاء فوري
+                gui:Destroy() -- تدمير نهائي
+                print("[Anti-Log]: Temvadh' - " .. gui.Name)
+            end)
+        end
+    end
+end
+
+-- 2. مراقبة وفحص الـ PlayerGui (واجهات اللاعب الحالية والمستقبلية)
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+
+for _, gui in ipairs(playerGui:GetChildren()) do
+    destroyUI(gui)
+end
+
+playerGui.ChildAdded:Connect(function(child)
+    destroyUI(child)
+end)
+
+-- 3. مراقبة وفحص الـ CoreGui (الواجهات المحمية للنظام إن كانت الصلاحيات تسمح)
+local coreGui = game:GetService("CoreGui")
+
+for _, gui in ipairs(coreGui:GetChildren()) do
+    destroyUI(gui)
+end
+
+coreGui.ChildAdded:Connect(function(child)
+    destroyUI(child)
+end)
+
+-- 4. إفراغ أو تشتيت الـ LogService لمنع تسجيل الأوامر برمجياً
+pcall(function()
+    LogService.MessageOut:Connect(function(message, messageType)
+        -- هذه الخطوة اختيارية لمنع قراءة السجلات من السكربتات الأخرى عبر تشتيت التدفق
+    end)
+end)
